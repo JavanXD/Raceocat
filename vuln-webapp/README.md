@@ -4,7 +4,7 @@
 
 ### Live demo
 
-Live: https://raceocat.yaaw.de
+Live: https://raceocat.asec.app
 
 ### Using docker
 

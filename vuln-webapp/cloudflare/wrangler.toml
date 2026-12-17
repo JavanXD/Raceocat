@@ -1,0 +1,13 @@
+name = "raceocat"
+main = "worker.js"
+compatibility_date = "2025-12-01"
+workers_dev = false
+
+routes = [
+  { pattern = "raceocat.asec.app", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "raceocat-db"
+database_id = "1782db6c-9ba2-4bb9-ab32-57edcaa3eafd"
