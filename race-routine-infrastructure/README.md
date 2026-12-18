@@ -2,7 +2,21 @@
 
 ## Prerequisites
 
-- PHP Webserver / Webspace
+- PHP 8.x webserver / webspace with `curl` enabled
+
+## Security environment variables (optional)
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `RACEOCAT_AUTH_TOKEN` | unset | When set, dispatcher and racer require `X-Raceocat-Auth` (or `auth_token`) on every request. The dispatcher forwards the token to racer nodes. |
+| `RACEOCAT_ALLOWED_HOSTS` | unset | Comma-separated hostnames the payload `url` may target (prevents accidental open HTTP relays). |
+| `RACEOCAT_MAX_REQ_PER_CONNECTION` | 100 | Upper cap for `reqPerConnection`. |
+| `RACEOCAT_MAX_REPEATS` | 20 | Upper cap for `repeats`. |
+| `RACEOCAT_MAX_SERVERS` | 10 | Maximum racer URLs in the dispatcher form. |
+| `RACEOCAT_CURL_TIMEOUT` | 10 | Per-request cURL timeout in seconds. |
+| `RACEOCAT_TLS_VERIFY` | `true` | Set `false` in local labs with self-signed TLS. |
+| `RACEOCAT_LOG_PAYLOAD` | `false` | Log full payload bodies to `payload.log` (off by default). |
+| `RACEOCAT_DEBUG` | `false` | Show PHP errors in the browser. |
 
 ## Usage
 

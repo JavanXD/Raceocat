@@ -36,9 +36,17 @@ assert_true(!$bad['ok'], 'invalid json rejected');
 $good = raceocat_decode_payload('{"method":"POST","body":"x=1"}');
 assert_true($good['ok'], 'valid json accepted');
 
+putenv('RACEOCAT_MAX_REQ_PER_CONNECTION=50');
+assert_true(raceocat_clamp_request_int(999, 25) === 50, 'reqPerConnection capped by env');
+putenv('RACEOCAT_ALLOWED_HOSTS=allowed.test');
+assert_true(raceocat_validate_target_url('https://allowed.test/path'), 'allowlisted host');
+assert_true(!raceocat_validate_target_url('https://evil.test/path'), 'non-allowlisted host rejected');
+putenv('RACEOCAT_ALLOWED_HOSTS');
+putenv('RACEOCAT_MAX_REQ_PER_CONNECTION');
+
 // Integration: stale Content-Length must not break POST body (requires local test server).
 $base = getenv('RACEOCAT_TEST_BASE') ?: 'http://127.0.0.1:8765';
-$target = $base . '/test/csrf-target.php';
+$target = getenv('RACEOCAT_TEST_TARGET_URL') ?: $base . '/test/csrf-target.php';
 $body = 'csrf=integration-test&action=like';
 
 $ch = curl_init($target);

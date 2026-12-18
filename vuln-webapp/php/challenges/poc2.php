@@ -4,52 +4,53 @@
 
 <p>
     <a href="?postingID=1">View all the likes of postingID 1</a><br>
-    Action: <a href="?postingID=1&userID=5">Like postingID 1 with userID 5</a>
+    Action: <a href="?postingID=1&amp;userID=5">Like postingID 1 with userID 5</a>
 </p>
 <?php
 
 if (isset($_REQUEST['postingID'])) {
 
-    $postingID = (INT)$mysqli->real_escape_string($_REQUEST['postingID']);
+    $postingID = demo_clamp_positive_int($_REQUEST['postingID'], 10_000);
 
     if (isset($_REQUEST['userID'])) {
+        demo_reject_cross_site_state_change();
+        $userID = demo_clamp_positive_int($_REQUEST['userID'], 10_000);
 
-        $userID = (INT)$mysqli->real_escape_string($_REQUEST['userID']);
+        $check = $mysqli->prepare('SELECT postingID, userID FROM likes WHERE userID = ? AND postingID = ?');
+        $check->bind_param('ii', $userID, $postingID);
+        $check->execute();
+        $result = $check->get_result();
+        $check->close();
 
-        $sql = "SELECT postingID, userID
-                FROM likes
-                WHERE userID = $userID
-                AND postingID = $postingID";
-        $result = $mysqli->query($sql);
-
-        if ($result->num_rows == 0) {
-            echo "Not liked this post before, add you to the likers.<br>";
+        if ($result->num_rows === 0) {
+            echo 'Not liked this post before, add you to the likers.<br>';
             race_window(RACE_WINDOW);
-            $mysqli->query("INSERT INTO likes (postingID, userID) VALUES ($postingID, $userID)");
-            if ($mysqli->insert_id) {
-                echo "Liked success.<br>";
+            $insert = $mysqli->prepare('INSERT INTO likes (postingID, userID) VALUES (?, ?)');
+            $insert->bind_param('ii', $postingID, $userID);
+            if ($insert->execute() && $mysqli->insert_id) {
+                echo 'Liked success.<br>';
             } else {
-                echo "error while liking. ".$mysqli->insert_id."<br>";
+                echo 'error while liking.<br>';
             }
-
+            $insert->close();
         } else {
             echo "Already liked, can't like twice.<br>";
         }
     }
 
-    $sql = "SELECT postingID, userID
-            FROM likes
-            WHERE postingID = $postingID";
-    $result = $mysqli->query($sql);
+    $list = $mysqli->prepare('SELECT postingID, userID FROM likes WHERE postingID = ?');
+    $list->bind_param('i', $postingID);
+    $list->execute();
+    $result = $list->get_result();
+    $list->close();
 
-    echo "The posting with postingID ".$postingID." was liked by the following people:<br>";
+    echo 'The posting with postingID ' . htmlspecialchars((string) $postingID) . ' was liked by the following people:<br>';
     if ($result->num_rows > 0) {
-        // output data of each row
         while ($row = $result->fetch_assoc()) {
-            echo "- Liked by userID ".$row['userID']."<br>";
+            echo '- Liked by userID ' . (int) $row['userID'] . '<br>';
         }
-        echo "Total likes: " . $result->num_rows . "<br>";
+        echo 'Total likes: ' . $result->num_rows . '<br>';
     } else {
-        echo "- Noone liked this posting yet, be the first one.<br>";
+        echo '- Noone liked this posting yet, be the first one.<br>';
     }
 }

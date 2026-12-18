@@ -1,19 +1,24 @@
 <?php
 
-// enable PHP error reporting (only for testing)
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+require_once __DIR__ . '/demo_security.php';
+
+if (demo_debug_enabled()) {
+    ini_set('display_errors', '1');
+    ini_set('display_startup_errors', '1');
+} else {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+}
 error_reporting(E_ALL);
 
-function race_window($microseconds=0){
-    // 100000 = 100ms
-    // 1000000 = 1s
-    if ($microseconds > 0) {
-	       usleep($microseconds);
-           echo "Executed a artifically race window of ".round($microseconds/1000, 3)." ms.<br>";
-    }
+demo_send_security_headers();
 
+function race_window($microseconds = 0) {
+    if ($microseconds > 0) {
+        usleep($microseconds);
+        echo 'Executed a artifically race window of ' . round($microseconds / 1000, 3) . ' ms.<br>';
+    }
 }
 
-$race_window = isset($_REQUEST['race_window']) ? (INT)$_REQUEST['race_window'] : 50000;
+$race_window = demo_clamp_race_window($_REQUEST['race_window'] ?? null);
 define('RACE_WINDOW', $race_window);

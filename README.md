@@ -44,8 +44,13 @@ The following action items are considered to be implemented in a future version 
 * Allow downloading of the HTTP-Responses to analyse the success of the attack
 * Allow multiple, different parameters/content of the HTTP-Request to allow improved exploitation of load balancers with sticky sessions and other attack scenarios that require custom parameters
 
+## Maintenance / security notes
+
+* **PHP 8.x:** Docker demo and race infrastructure target PHP 8.3. Optional env vars harden `dispatcher.php` / `racer.php` (`RACEOCAT_AUTH_TOKEN`, `RACEOCAT_ALLOWED_HOSTS`, caps, TLS verification)—see [Race Routine Infrastructure](./race-routine-infrastructure/#readme).
+* **Vulnerable web app:** Only race-condition flaws are intentional; see [vuln-webapp security model](./vuln-webapp/#security-model).
+
 ## License
-Code of Raceocat is licensed under the Apache License 2.0.
+Code of Raceocat is licensed under the Apache License 2.0. See [LICENSE](./LICENSE).
 
 ## Contributing
 

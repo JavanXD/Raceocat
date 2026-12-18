@@ -8,4 +8,6 @@ __pycache__/
 race-routine-infrastructure/performance-test/.Rhistory
 race-routine-infrastructure/performance-test/.RData
 race-routine-infrastructure/php/payload.log
-race-routine-infrastructure/performance-test/request.log
+race-routine-infrastructure/**/request.log
+**/payload.log
+**/request.log
