@@ -7,3 +7,5 @@ __pycache__/
 *$py.class
 race-routine-infrastructure/performance-test/.Rhistory
 race-routine-infrastructure/performance-test/.RData
+race-routine-infrastructure/php/payload.log
+race-routine-infrastructure/performance-test/request.log
