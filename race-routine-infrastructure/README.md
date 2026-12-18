@@ -6,6 +6,16 @@
 
 ## Usage
 
+Capture the request you want to race with the [Firefox browser extension](../browser-extension/#readme) or the [OWASP ZAP extender](../zap-extender/#readme). **ZAP is optional**—either tool forwards method, URL, headers, and body into the dispatcher payload. Manual JSON in the dispatcher also works when you include the full POST `body` and session `Cookie` header.
+
+### CSRF-protected POST requests
+
+If the dispatcher output contains `"Missing parameter 'csrf'"` (or similar), the target received an empty or incomplete POST body. Common causes:
+
+1. **Stale `Content-Length` header** in the payload from the captured browser request. `racer.php` strips hop-by-hop headers (including `Content-Length`) so libcurl can send the real body length.
+2. **Missing `body` field** in the JSON payload (for example only headers were copied). The dispatcher warns before racing when `POST`/`PUT`/`PATCH` has an empty body.
+3. **Expired CSRF token or session** in the copied request—capture a fresh request and race immediately.
+
 ### Parameters
 
 | Parameter | Required? | Description | Example Values | 

@@ -55,13 +55,17 @@ function tamper_request_listener(e){
 		}
 		//var bodyRaw = (e.requestBody && e.requestBody.raw) ? String.fromCharCode.apply(null,new Uint8Array(e.requestBody.raw[0].bytes)) : "";
 		var bodyRaw = (e.requestBody && e.requestBody.raw) ? e.requestBody.raw.map(function(data) { return String.fromCharCode.apply(null, new Uint8Array(data.bytes)) }).join('') : "";
+		var body = formData.length > 1 ? formData.substring(1) : "";
+		if (bodyRaw) {
+			body = body + bodyRaw;
+		}
 		var data = {
 			requestId: e.requestId,
 			method: e.method,
 			url: e.url,
 			type: e.type,
 			requestBody: e.requestBody,
-			body: decodeURIComponent(formData) + decodeURIComponent(bodyRaw)
+			body: body
 		};
 		console.log("requestBody in raw", data);
 		user_modify_body(data).then(res=>{

@@ -5,22 +5,21 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
+require_once __DIR__ . '/http_utils.php';
+
 //print_r($_REQUEST);
 //echo "<br>";
 
 if (isset($_POST['payload'])) {
-	//var_dump($_POST['payload']);
-	$payload = json_decode($_POST['payload']);
-	$method = isset($payload->method) ? strtoupper($payload->method) : "";
-	$url = isset($payload->url) ? $payload->url : "";
-	$body = isset($payload->body) ? $payload->body : "";
-	if (isset($payload->headers)) {
-		$headers = $payload->headers;
-		$curl_headers = Array();
-		foreach($headers as $header){
-			$curl_headers[] = $header->name.": ".$header->value;
-		}
+	$decoded = raceocat_decode_payload((string) $_POST['payload']);
+	if (!$decoded['ok']) {
+		die('<p>' . htmlspecialchars($decoded['error'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>');
 	}
+	$payload = $decoded['payload'];
+	$method = isset($payload->method) ? strtoupper((string) $payload->method) : "";
+	$url = isset($payload->url) ? (string) $payload->url : "";
+	$body = raceocat_normalize_body($payload->body ?? null);
+	$curl_headers = isset($payload->headers) ? raceocat_build_curl_headers($payload->headers) : array();
 	if (isset($_GET['proxy'])) {
 		$proxy = $_GET['proxy'];
 	}

@@ -5,6 +5,8 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
+require_once __DIR__ . '/http_utils.php';
+
 header('Content-Type: text/html; charset=utf-8');
 
 // nocache
@@ -58,6 +60,9 @@ ob_implicit_flush(1);
 			background-color: orangered;
 		    color: white;
 		}
+		.raceocat-warning { border-left: 4px solid #e6a700; padding: 0.5em 1em; background: #fff8e6; }
+		.raceocat-error { border-left: 4px solid #c00; padding: 0.5em 1em; background: #ffecec; }
+		.raceocat-racer-output { max-height: 20em; overflow: auto; background: #f4f4f4; font-size: 0.85em; }
 		</style>
     </head>
     <body>
@@ -113,6 +118,20 @@ echo '
 
 if (isset($_POST['payload']) && isset($_POST['submit'])) {
 
+	$decoded = raceocat_decode_payload((string) $payload);
+	if (!$decoded['ok']) {
+		echo '<p class="raceocat-error">' . htmlspecialchars($decoded['error'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+	} else {
+		$racePayload = $decoded['payload'];
+		$raceMethod = isset($racePayload->method) ? strtoupper((string) $racePayload->method) : 'GET';
+		$raceBody = raceocat_normalize_body($racePayload->body ?? null);
+		if (in_array($raceMethod, array('POST', 'PUT', 'PATCH'), true) && $raceBody === '') {
+			echo '<p class="raceocat-warning"><strong>Warning:</strong> Your payload uses ' . htmlspecialchars($raceMethod, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' but the <code>body</code> field is empty. CSRF-protected endpoints often respond with errors such as &quot;Missing parameter \'csrf\'&quot;. Capture the full request with the <a href="https://github.com/JavanXD/Raceocat/tree/master/browser-extension">Firefox extension</a> or <a href="https://github.com/JavanXD/Raceocat/tree/master/zap-extender">ZAP extender</a> (ZAP is optional) so the body and cookies are included.</p>';
+		}
+	}
+
+	if (isset($decoded) && $decoded['ok']) {
+
 	$file = 'payload.log';
 	$microtime = microtime(true);
 	$time = date("Y-m-d h:i:sa");
@@ -128,6 +147,7 @@ if (isset($_POST['payload']) && isset($_POST['submit'])) {
 		curl_setopt($ch[$j], CURLOPT_HEADER, false);
 		curl_setopt($ch[$j], CURLOPT_POST, true);
 		curl_setopt($ch[$j], CURLOPT_POSTFIELDS, "payload=".urlencode($payload));
+		curl_setopt($ch[$j], CURLOPT_RETURNTRANSFER, true);
 		curl_setopt($ch[$j], CURLOPT_FOLLOWLOCATION, false);
 	}
 
@@ -144,10 +164,10 @@ if (isset($_POST['payload']) && isset($_POST['submit'])) {
 	$running=null;
 	do {
 	    usleep(1000);
-
-	    $ausgabe = curl_multi_exec($mh,$running);
-		if($ausgabe != '0'){
-			echo '<p>'.$ausgabe.'</p>';
+	    $multiStatus = curl_multi_exec($mh,$running);
+		if ($multiStatus !== CURLM_OK) {
+			echo '<p class="raceocat-error">curl_multi_exec: ' . (int) $multiStatus . '</p>';
+			break;
 		}
 
 	} while ($running > 0);
@@ -157,10 +177,17 @@ if (isset($_POST['payload']) && isset($_POST['submit'])) {
 	flush_buffers();
 
 	for ($j=0;$j<count($servers);$j++) {
+		$racerOutput = curl_multi_getcontent($ch[$j]);
+		if ($racerOutput !== false && $racerOutput !== '') {
+			echo '<pre class="raceocat-racer-output">'.htmlspecialchars($racerOutput, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</pre>';
+		}
 		curl_multi_remove_handle($mh, $ch[$j]);
+		curl_close($ch[$j]);
 	}
 
 	curl_multi_close($mh);
+
+	}
 
 }
 

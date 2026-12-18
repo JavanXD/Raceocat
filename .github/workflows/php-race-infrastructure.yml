@@ -1,0 +1,44 @@
+name: Race infrastructure PHP tests
+
+on:
+  pull_request:
+    paths:
+      - "race-routine-infrastructure/**"
+      - ".github/workflows/php-race-infrastructure.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "race-routine-infrastructure/**"
+      - ".github/workflows/php-race-infrastructure.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install PHP
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq php-cli php-curl
+
+      - name: Start test server
+        run: |
+          php -S 127.0.0.1:8765 -t race-routine-infrastructure &
+          sleep 1
+          curl -sf --max-time 3 -X POST http://127.0.0.1:8765/test/csrf-target.php \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            -d 'csrf=ci' | grep -q '"ok":true'
+
+      - name: Run tests
+        env:
+          RACEOCAT_TEST_BASE: http://127.0.0.1:8765
+        run: |
+          php race-routine-infrastructure/test/http_utils_test.php
+          php race-routine-infrastructure/test/e2e_racer_csrf.php
