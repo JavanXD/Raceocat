@@ -1,7 +1,5 @@
-# Requires the CLOUDFLARE_API_TOKEN repository secret (asec.app account).
-# Until it exists the job succeeds with a notice and does not deploy.
-# Note: the secrets context is not available in a job-level "if", so the
-# check runs as a step and later steps are gated on its output.
+# Requires CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets.
+# Until both exist the job succeeds with a notice and does not deploy.
 
 name: Deploy Raceocat Worker
 
@@ -29,18 +27,28 @@ jobs:
         id: secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CLOUDFLARE_API_TOKEN is not set. Skipping deploy. Add it under Settings -> Secrets and variables -> Actions."
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set. Skipping deploy."
+            exit 0
           fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_ACCOUNT_ID is not set. Skipping deploy."
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validate worker script
+        if: steps.secrets.outputs.ready == 'true'
+        run: node --check vuln-webapp/cloudflare/worker.js
 
       - name: Deploy Worker to Cloudflare (asec.app)
         if: steps.secrets.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '4354adf14fbcabdb7813bb83042a48ef' }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: vuln-webapp/cloudflare

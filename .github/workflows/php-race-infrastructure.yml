@@ -28,17 +28,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq php-cli php-curl
 
-      - name: Start test server
+      - name: Start test servers
         run: |
+          php -S 127.0.0.1:8766 -t race-routine-infrastructure/test &
           php -S 127.0.0.1:8765 -t race-routine-infrastructure &
           sleep 1
-          curl -sf --max-time 3 -X POST http://127.0.0.1:8765/test/csrf-target.php \
+          curl -sf --max-time 3 -X POST http://127.0.0.1:8766/csrf-target.php \
             -H 'Content-Type: application/x-www-form-urlencoded' \
             -d 'csrf=ci' | grep -q '"ok":true'
 
       - name: Run tests
         env:
           RACEOCAT_TEST_BASE: http://127.0.0.1:8765
+          RACEOCAT_TEST_TARGET_URL: http://127.0.0.1:8766/csrf-target.php
+          RACEOCAT_CURL_TIMEOUT: 5
         run: |
           php race-routine-infrastructure/test/http_utils_test.php
           php race-routine-infrastructure/test/e2e_racer_csrf.php

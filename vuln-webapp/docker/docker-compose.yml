@@ -3,7 +3,7 @@ version: "3.7"
 services:
 
   web:
-    image: nginx:latest
+    image: nginx:1.27-alpine
     ports:
       - 80:80
     volumes:
@@ -14,7 +14,7 @@ services:
       - mariadb
 
   php:
-    image: php:7.4-fpm
+    image: php:8.3-fpm
     volumes:
       - ./../php/:/var/www/myapp
       - ./php.ini:/usr/local/etc/php/php.ini
@@ -31,7 +31,7 @@ services:
       - mariadb
 
   mariadb:
-    image: mariadb:10.5
+    image: mariadb:10.11
     restart: always
     command: "mysqld --init-file /data/application/init.sql"
     volumes:
@@ -41,7 +41,7 @@ services:
       MYSQL_ROOT_PASSWORD: qwerty
 
   phpmyadmin:
-    image: phpmyadmin/phpmyadmin:latest
+    image: phpmyadmin:5-apache
     ports:
       - 8000:80
     environment:
